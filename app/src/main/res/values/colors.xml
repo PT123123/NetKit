@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1565C0</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#D3E4FF</color>
+    <color name="on_primary_container">#001B3F</color>
+    <color name="secondary">#565F71</color>
+    <color name="tool_icon_tint">#1565C0</color>
+    <color name="signal_good">#2E7D32</color>
+    <color name="signal_mid">#F9A825</color>
+    <color name="signal_weak">#C62828</color>
+    <color name="graph_line">#1E88E5</color>
+    <color name="graph_grid">#33808080</color>
+    <color name="graph_label">#99808080</color>
+</resources>

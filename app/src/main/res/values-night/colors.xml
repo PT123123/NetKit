@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_container">#0F3D69</color>
+    <color name="on_primary_container">#CFE4FF</color>
+    <color name="secondary">#9EA9B8</color>
+    <color name="tool_icon_tint">#7EB6FF</color>
+    <color name="signal_good">#66BB6A</color>
+    <color name="signal_mid">#FFC947</color>
+    <color name="signal_weak">#EF6B6B</color>
+    <color name="graph_line">#6FB6FF</color>
+    <color name="graph_grid">#33FFFFFF</color>
+    <color name="graph_label">#99A8ADB8</color>
+</resources>

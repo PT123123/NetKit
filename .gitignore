@@ -1,0 +1,14 @@
+# 构建产物与缓存
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# 签名：密钥库和它的口令都只留在本机
+keystore/
+keystore.properties
+
+# IDE
+*.iml
+.idea/
+.DS_Store

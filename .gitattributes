@@ -1,0 +1,11 @@
+# Windows 上 core.autocrlf=true 会把 gradlew 检出成 CRLF，bash 会报 "bad interpreter"
+* text=auto
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# 二进制
+*.jar binary
+*.keystore binary
+*.png binary
+*.webp binary

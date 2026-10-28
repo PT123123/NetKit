@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">网络工具箱</string>
+
+    <string name="tool_wifi_title">WiFi 信号检测</string>
+    <string name="tool_wifi_sub">周边 AP、信号强度、信道分析</string>
+    <string name="tool_ping_title">Ping</string>
+    <string name="tool_ping_sub">ICMP 连通性与延迟测试</string>
+    <string name="tool_trace_title">路由追踪</string>
+    <string name="tool_trace_sub">TTL 逐跳路由探测</string>
+    <string name="tool_scan_title">主机 / 端口扫描</string>
+    <string name="tool_scan_sub">局域网设备发现、TCP 端口扫描</string>
+    <string name="tool_packet_title">发包工具</string>
+    <string name="tool_packet_sub">自定义 TCP / UDP 包收发</string>
+    <string name="tool_dns_title">DNS 查询</string>
+    <string name="tool_dns_sub">A / AAAA / MX / TXT / NS / PTR</string>
+    <string name="tool_whois_title">Whois</string>
+    <string name="tool_whois_sub">域名 / IP 注册信息查询</string>
+    <string name="tool_ipinfo_title">IP 信息查询</string>
+    <string name="tool_ipinfo_sub">公网 IP、运营商、位置与本机链路</string>
+    <string name="tool_router_title">路由器管理</string>
+    <string name="tool_router_sub">读出网关并打开路由器后台</string>
+
+    <string name="run">运行</string>
+    <string name="stop">停止</string>
+    <string name="auto_scan">自动扫描</string>
+    <string name="channels_24g">2.4G 信道分布</string>
+    <string name="signal_over_time">信号强度时序（近 60 秒）</string>
+    <string name="nearby_ap">周边 AP</string>
+    <string name="grant">授权</string>
+    <string name="open_app_settings">应用设置</string>
+    <string name="open_location_settings">定位服务</string>
+    <string name="output_hint">输出结果将显示在这里</string>
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="query">查询</string>
+    <string name="refresh">刷新</string>
+    <string name="copy_all">复制全部</string>
+    <string name="copied_to_clipboard">已复制到剪贴板</string>
+    <string name="public_ip_section">公网出口信息</string>
+    <string name="local_link_section">本机链路</string>
+    <string name="connected_wifi_section">当前 WiFi 连接</string>
+    <string name="router_gateway_section">路由器网关</string>
+    <string name="router_open_admin">进入路由器后台</string>
+    <string name="router_probe_ports">探测管理端口</string>
+    <string name="router_candidates_section">可打开的管理地址</string>
+    <string name="router_common_section">常见后台地址</string>
+
+    <string name="wifi_perm_missing">扫描权限不足，列表和曲线可能拿不到数据</string>
+    <string name="wifi_perm_partial">权限已够，但系统定位服务未开启，扫描结果可能为空</string>
+    <string name="perm_wifi_state">WiFi 状态 ACCESS_WIFI_STATE</string>
+    <string name="perm_nearby">附近设备 NEARBY_WIFI_DEVICES</string>
+    <string name="perm_location">精确定位 ACCESS_FINE_LOCATION</string>
+    <string name="perm_location_service">系统定位服务</string>
+    <string name="perm_granted">已授权</string>
+    <string name="perm_denied">未授权</string>
+    <string name="perm_not_required">不需要</string>
+    <string name="wifi_status">周边 %1$d 个 AP · 最近扫描 %2$s · 当前信号 %3$s</string>
+</resources>
