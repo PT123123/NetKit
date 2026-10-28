@@ -12,7 +12,7 @@ class PublicIpClientTest {
 
     private val ipinfoBody = """
         {
-          "ip": "120.85.103.54",
+          "ip": "203.0.113.61",
           "city": "Guangzhou",
           "region": "Guangdong",
           "country": "CN",
@@ -28,18 +28,18 @@ class PublicIpClientTest {
         {"region":"Guangdong","organization":"China Unicom Guangzhou","region_code":"GD",
         "isp":"China Unicom Guangzhou","city":"Guangzhou",
         "asn_organization":"China Unicom Guangzhou network","asn":17622,"latitude":23.1181,
-        "ip":"120.85.103.54","continent_code":"AS","offset":28800,"country":"China",
+        "ip":"203.0.113.61","continent_code":"AS","offset":28800,"country":"China",
         "timezone":"Asia/Shanghai","country_code":"CN","longitude":113.2539}
     """.trimIndent()
 
-    private val ipipBody = "当前 IP：120.85.103.54  来自于：中国 广东 广州  联通"
+    private val ipipBody = "当前 IP：203.0.113.61  来自于：中国 广东 广州  联通"
 
     // ---------- ipinfo.io ----------
 
     @Test
     fun ipinfoSplitsOrgIntoAsnAndIsp() {
         val info = PublicIpClient.parseIpinfo(ipinfoBody)!!
-        assertEquals("120.85.103.54", info.ip)
+        assertEquals("203.0.113.61", info.ip)
         assertEquals("AS17622", info.asn)
         assertEquals("China Unicom Guangzhou network", info.isp)
         assertEquals("CN · Guangdong · Guangzhou", info.location)
@@ -71,7 +71,7 @@ class PublicIpClientTest {
     @Test
     fun ipSbUsesItsOwnKeyNames() {
         val info = PublicIpClient.parseIpSb(ipSbBody)!!
-        assertEquals("120.85.103.54", info.ip)
+        assertEquals("203.0.113.61", info.ip)
         assertEquals("AS17622", info.asn)
         assertEquals("China Unicom Guangzhou", info.isp)
         assertEquals("CN", info.country)
@@ -96,7 +96,7 @@ class PublicIpClientTest {
     @Test
     fun ipipReadsTheChineseOneLiner() {
         val info = PublicIpClient.parseIpip(ipipBody)!!
-        assertEquals("120.85.103.54", info.ip)
+        assertEquals("203.0.113.61", info.ip)
         assertEquals("中国", info.country)
         assertEquals("广东", info.region)
         assertEquals("广州", info.city)
@@ -134,6 +134,6 @@ class PublicIpClientTest {
             PublicIpClient.parseIpSb(ipSbBody)!!.ip,
             PublicIpClient.parseIpip(ipipBody)!!.ip
         )
-        assertEquals(listOf("120.85.103.54", "120.85.103.54", "120.85.103.54"), ips)
+        assertEquals(listOf("203.0.113.61", "203.0.113.61", "203.0.113.61"), ips)
     }
 }

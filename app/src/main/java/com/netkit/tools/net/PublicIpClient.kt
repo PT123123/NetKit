@@ -130,7 +130,7 @@ object PublicIpClient {
         )
     }
 
-    /** "当前 IP：120.85.103.54  来自于：中国 广东 广州  联通" */
+    /** 一行中文，形如 `当前 IP：203.0.113.61  来自于：中国 广东 广州  联通`（IP 用的是 RFC 5737 文档地址）。 */
     internal fun parseIpip(body: String): PublicIpInfo? {
         val ip = Regex("IP[：:]\\s*([0-9]{1,3}(?:\\.[0-9]{1,3}){3})").find(body)?.groupValues?.get(1)
             ?: return null

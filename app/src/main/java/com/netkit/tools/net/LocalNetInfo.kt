@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -26,6 +27,9 @@ data class LinkSnapshot(
     val wifi: WifiLink
 ) {
     val hasGateway: Boolean get() = gateway != LocalNetInfo.MISSING
+
+    /** MTU 一格不许留空符号：读到就报数，读不到就说是谁没给。 */
+    val mtuText: String get() = if (mtu > 0) "$mtu 字节" else "系统未给出"
 }
 
 data class WifiLink(
@@ -43,6 +47,17 @@ object LocalNetInfo {
     const val MISSING = "--"
     private const val UNKNOWN_SSID = "<unknown ssid>"
     private const val MASKED = "已打码（需定位权限）"
+    private const val FAKE_LABELED = "系统给出的是伪装地址"
+
+    /** Android 10 起，非特权应用读到的 BSSID 一律被打成这颗随机 MAC。 */
+    const val FAKE_MAC = "02:00:00:00:00:00"
+
+    /** 路由器 MAC 一格的读数：真 MAC 原样显示，伪装/全零交代原因。 */
+    fun bssidLabel(bssid: String?): String = when {
+        bssid.isNullOrBlank() || bssid == "00:00:00:00:00:00" -> MISSING
+        bssid == FAKE_MAC -> FAKE_LABELED
+        else -> bssid
+    }
 
     /** IPv4 点分十进制 → 32 位无符号值；非法输入返回 null。 */
     private fun parseIp(ip: String): Long? {
@@ -138,19 +153,32 @@ object LocalNetInfo {
 
         val maskLine = if (prefix in 0..32) prefixToMask(prefix) else MISSING
         val broadcast = if (ipv4 != null && prefix in 0..32) broadcastOf(ipv4, prefix) else MISSING
+        val finalIface = iface ?: MISSING
+        // 有些 ROM（这台联想平板就是）LinkProperties 里 mtu 恒 0，sysfs 还能读到真数
+        val finalMtu = if (mtu > 0) mtu else sysfsMtu(finalIface)
 
         return LinkSnapshot(
             transport = transportName(caps),
-            iface = iface ?: MISSING,
+            iface = finalIface,
             ipv4 = ipv4 ?: MISSING,
             prefix = prefix,
             mask = maskLine,
             broadcast = broadcast,
             gateway = gateway?.takeIf { it.isNotBlank() && it != MISSING } ?: MISSING,
             dns = dns,
-            mtu = mtu,
+            mtu = finalMtu,
             wifi = readWifi(wm)
         )
+    }
+
+    /** /sys/class/net/<网卡>/mtu；SELinux 挡住或网卡名未知时返回 0。 */
+    private fun sysfsMtu(iface: String): Int {
+        if (iface == MISSING) return 0
+        return try {
+            File("/sys/class/net/$iface/mtu").readText().trim().toIntOrNull() ?: 0
+        } catch (_: Exception) {
+            0
+        }
     }
 
     /** @return Triple(内网 IPv4, 前缀长度, 网卡名) */
@@ -195,7 +223,7 @@ object LocalNetInfo {
         return WifiLink(
             connected = info != null && info.networkId != -1,
             ssid = ssid,
-            bssid = info?.bssid?.takeIf { it.isNotBlank() && it != "00:00:00:00:00:00" } ?: MASKED,
+            bssid = bssidLabel(info?.bssid),
             security = securityName(info),
             frequency = info?.frequency ?: 0,
             rssi = info?.rssi ?: 0,

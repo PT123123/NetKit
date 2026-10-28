@@ -16,6 +16,14 @@
 ./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:testDebugUnitTest  # 纯函数与解析器的 JVM 单测
 ./gradlew :app:lintDebug          # 静态检查
+
+# 真机读数门（连着 WiFi 的设备；debug 包带 .debug 后缀，不会顶掉已装的正式包）
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class com.netkit.tools.ui.DeviceReadoutTest \
+  com.netkit.tools.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb logcat -d -s NetKitDevice:I   # 界面上每一格的真实读数打在日志里
 ```
 
 ## 签名

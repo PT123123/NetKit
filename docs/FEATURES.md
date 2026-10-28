@@ -18,7 +18,8 @@
 
 三家都是免密钥、免注册的公开接口，字段名互不相同，所以解析器一人一份、单测各钉各的 fixture
 （`app/src/test/java/com/netkit/tools/net/PublicIpClientTest.kt`，fixture 是 2026-10-28 用 curl
-在本机真实拉回来的响应）。
+在本机真实拉回来的响应；只有出口 IP 那一格换成了 `203.0.113.61` —— 这是 RFC 5737 的文档保留地址，
+真实的那次读数三家一致，没必要把本机出口地址写进仓库）。
 
 | 接口 | 给的字段 | 备注 |
 | --- | --- | --- |
@@ -47,7 +48,32 @@
 
 ## 验证到哪一步
 
-- `./gradlew :app:testDebugUnitTest` → 27 个用例全绿（`LocalNetInfoTest` 12、`PublicIpClientTest` 9、`RssiScaleTest` 6）。
+- `./gradlew :app:testDebugUnitTest` → 29 个用例全绿（`LocalNetInfoTest` 14、`PublicIpClientTest` 9、`RssiScaleTest` 6）。
 - `./gradlew :app:assembleDebug` → 通过；新页面文案用 `aapt2 dump strings` 从 APK 里读回确认打进包了。
-- **真机尚未验证**：本机 `adb devices` 为空，没有连着的测试机。网关读数、端口探测和「进入路由器后台」
-  这三件事必须在有设备、且连着 WiFi 的真实网络里点一遍才算数。
+- **真机已验证**：联想平板 TB320FC（ZUI，连着 5G 频段的家用路由）。
+  `app/src/androidTest/java/com/netkit/tools/ui/DeviceReadoutTest.kt` 用 `ActivityScenario` 把两张页面
+  打开，再从 `findViewById` 读回界面上真正显示的每一格（不模拟点击），3 个用例全绿：
+
+  | 界面读数 | 平板上的实际值 |
+  | --- | --- |
+  | 连接类型 / 网卡名 | WiFi / `wlan0` |
+  | 内网 IPv4 · 掩码 · 广播 | `192.168.0.155/24` · `255.255.255.0` · `192.168.0.255` |
+  | 默认网关 / DNS | `192.168.0.1` / `fd9b:a77:896b::1` `192.168.0.1` |
+  | 公网出口（ipinfo.io） | `120.85.••.••`（本机出口 IP，这里抹掉后两段）· AS17622 · China Unicom Guangzhou network · CN·Guangdong·Guangzhou · `23.1167, 113.2500` |
+  | 当前 WiFi | WPA2-PSK · CH 149 · 5G · 5745 MHz · -54 dBm · 720 Mbps |
+  | 网关端口探测 | 80 与 443 开着，41999 没探到（这颗是对照臂，探到就说明判定把超时当成了成功） |
+
+  debug 包带 `.debug` 后缀，和已装的正式包并存，跑完卸载 `com.netkit.tools.debug` /
+  `com.netkit.tools.debug.test` 即可，不动用户的安装。跑法：
+  `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest` 后 `adb install -r -t` 两个包，
+  `adb shell am instrument -w -e class com.netkit.tools.ui.DeviceReadoutTest com.netkit.tools.debug.test/androidx.test.runner.AndroidJUnitRunner`。
+
+## 两处读数被 ROM 卡住，界面上说的是原因
+
+- **MTU**：这台 ZUI 的 `LinkProperties` 就是 `MTU: 0`（`adb shell dumpsys connectivity` 里那颗
+  wifi network 的 lp 段可以直接看到），`/sys/class/net/wlan0/mtu` 连 shell uid 都是
+  `Permission denied`（SELinux 拦的，不是仅 root 不可读）。所以上面这格显示 **系统未给出**，
+  而不是留一个看不出原因的 `--`。8.0–8.1 走不到 `getMtu()`（API 29 起才有），同样是这句话。
+- **路由器 MAC**：Android 10 起非特权应用读到的 `connectionInfo.bssid` 恒为 `02:00:00:00:00:00`。
+  这一格显示 **系统给出的是伪装地址**，不能说成「需定位权限」——那是 SSID 被打码的原因，两者不同。
+  平板上 `dumpsys wifi` 里能看到真实 BSSID，但那是系统进程读的，App 拿不到。

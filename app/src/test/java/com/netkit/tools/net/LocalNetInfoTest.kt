@@ -120,4 +120,30 @@ class LocalNetInfoTest {
         assertEquals("192.168.1.255", LocalNetInfo.broadcastOf("192.168.1.66", 24))
         assertEquals("192.168.1.1", LocalNetInfo.dhcpIntToDotted(0x0101A8C0))
     }
+
+    // ---------- ROM 不给的读数 ----------
+
+    /** control：Android 10+ 的伪装 MAC 不能当真地址显示，也不能说成「需定位权限」。 */
+    @Test
+    fun fakeMacIsLabeledInsteadOfShownAsData() {
+        assertEquals("系统给出的是伪装地址", LocalNetInfo.bssidLabel("02:00:00:00:00:00"))
+        assertEquals("AA:BB:CC:DD:EE:FF", LocalNetInfo.bssidLabel("AA:BB:CC:DD:EE:FF"))
+        assertEquals("--", LocalNetInfo.bssidLabel("00:00:00:00:00:00"))
+        assertEquals("--", LocalNetInfo.bssidLabel(null))
+        assertEquals("--", LocalNetInfo.bssidLabel(""))
+    }
+
+    /** MTU 缺数时要有原因，不能只剩一个 --。 */
+    @Test
+    fun mtuTextExplainsWhyItIsAbsent() {
+        assertEquals("1500 字节", snapshot(mtu = 1500).mtuText)
+        assertEquals("系统未给出", snapshot(mtu = 0).mtuText)
+    }
+
+    private fun snapshot(mtu: Int) = LinkSnapshot(
+        transport = "WiFi", iface = "wlan0", ipv4 = "192.168.1.23", prefix = 24,
+        mask = "255.255.255.0", broadcast = "192.168.1.255", gateway = "192.168.1.1",
+        dns = listOf("192.168.1.1"), mtu = mtu,
+        wifi = WifiLink(true, "home", "AA:BB:CC:DD:EE:FF", "WPA2-PSK", 5745, -54, 720)
+    )
 }

@@ -21,6 +21,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -35,6 +36,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 与已装的正式包并存：跑 instrumented test 不必先卸载，也就不必重新授权
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             signingConfigs.findByName("release")?.let { signingConfig = it }
@@ -63,4 +68,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // 单测里的 org.json 是 stub（一调方法就抛 not mocked），这里补一份真实现供解析器测试用
     testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.1")
 }

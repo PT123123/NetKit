@@ -71,7 +71,7 @@ class IpInfoFragment : Fragment(R.layout.fragment_ipinfo) {
         row(ll, "广播地址", s.broadcast)
         row(ll, "默认网关", s.gateway)
         row(ll, "DNS 服务器", if (s.dns.isEmpty()) DASH else s.dns.joinToString("   "))
-        row(ll, "MTU", if (s.mtu > 0) "${s.mtu} 字节" else DASH)
+        row(ll, "MTU", s.mtuText)
     }
 
     private fun renderWifi(s: LinkSnapshot) {
