@@ -67,6 +67,13 @@ class IpInfoFragment : Fragment(R.layout.fragment_ipinfo) {
         row(ll, "连接类型", s.transport)
         row(ll, "网卡名", s.iface)
         row(ll, "内网 IPv4", if (s.ipv4 == DASH) DASH else "${s.ipv4}/${s.prefix}")
+        row(
+            ll,
+            "网卡 IPv6",
+            s.ipv6.takeIf { it.isNotEmpty() }
+                ?.joinToString("\n") { "${it.address}/${it.prefix} · ${it.scope}" }
+                ?: DASH
+        )
         row(ll, "子网掩码", s.mask)
         row(ll, "广播地址", s.broadcast)
         row(ll, "默认网关", s.gateway)

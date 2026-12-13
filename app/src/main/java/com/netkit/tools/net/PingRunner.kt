@@ -7,7 +7,12 @@ import java.io.File
 import java.util.Locale
 import kotlin.coroutines.coroutineContext
 
-data class PingStats(val sent: Int, val received: Int, val times: List<Double>)
+data class PingStats(
+    val sent: Int,
+    val received: Int,
+    val times: List<Double>,
+    val exitCode: Int
+)
 
 object PingRunner {
 
@@ -44,26 +49,41 @@ object PingRunner {
             "-i", String.format(Locale.US, "%.1f", intervalSec), "-W", "2", host
         )
         val samples = mutableListOf<Pair<Int, Double>>()
-        exec(args) { line ->
+        val outputLines = mutableListOf<String>()
+        val exitCode = exec(args) { line ->
+            outputLines += line
             onLine(line)
             val t = Regex("time[=<]([0-9.]+)\\s*ms").find(line) ?: return@exec
             val seq = Regex("icmp_seq[=:](\\d+)").find(line) ?: return@exec
             samples.add(seq.groupValues[1].toInt() to t.groupValues[1].toDouble())
         }
-        val times = samples.sortedBy { it.first }.map { it.second }
-        return PingStats(count, times.size, times)
+        // iputils/toybox both print the actual transmit and receive counts in this summary.
+        // A non-zero exit code alone does not mean zero packets: ping exits 1 on total loss.
+        // Exit code 2 is an execution/error condition; only trust output if it supplied counts.
+        val summaryPattern = Regex("(\\d+)\\s+packets transmitted,\\s*(\\d+)\\s+(?:packets )?received")
+        val summary = outputLines.firstNotNullOfOrNull { line ->
+            summaryPattern.find(line)?.let {
+                it.groupValues[1].toInt() to it.groupValues[2].toInt()
+            }
+        }
+        val statsSent = summary?.first ?: if (exitCode == 2) 0 else count
+        val statsReceived = summary?.second ?: samples.map { it.first }.distinct().size
+        val times = samples.distinctBy { it.first }.sortedBy { it.first }.map { it.second }
+        return PingStats(statsSent, statsReceived, times, exitCode)
     }
 
     fun formatSummary(stats: PingStats): String {
-        val loss = if (stats.sent == 0) 0.0 else (stats.sent - stats.received) * 100.0 / stats.sent
+        val loss = if (stats.sent == 0) "无数据"
+        else String.format(Locale.US, "%.1f%%", (stats.sent - stats.received) * 100.0 / stats.sent)
         val t = stats.times
         val rtt = if (t.isEmpty()) "无样本"
         else String.format(
             Locale.US, "min %.1f / avg %.1f / max %.1f ms", t.min(), t.average(), t.max()
         )
         return String.format(
-            Locale.US, "发送 %d · 接收 %d · 丢包 %.1f%% · %s",
-            stats.sent, stats.received, loss, rtt
+            Locale.US, "发送 %d · 接收 %d · 丢包 %s · %s%s",
+            stats.sent, stats.received, loss, rtt,
+            if (stats.exitCode == 0) "" else " · ping 退出码 ${stats.exitCode}"
         )
     }
 }

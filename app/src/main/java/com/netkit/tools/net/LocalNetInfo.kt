@@ -8,6 +8,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import java.io.File
 import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.NetworkInterface
 
 /**
@@ -24,13 +25,16 @@ data class LinkSnapshot(
     val gateway: String,
     val dns: List<String>,
     val mtu: Int,
-    val wifi: WifiLink
+    val wifi: WifiLink,
+    val ipv6: List<Ipv6Link> = emptyList()
 ) {
     val hasGateway: Boolean get() = gateway != LocalNetInfo.MISSING
 
     /** MTU 一格不许留空符号：读到就报数，读不到就说是谁没给。 */
     val mtuText: String get() = if (mtu > 0) "$mtu 字节" else "系统未给出"
 }
+
+data class Ipv6Link(val address: String, val prefix: Int, val scope: String)
 
 data class WifiLink(
     val connected: Boolean,
@@ -120,6 +124,12 @@ object LocalNetInfo {
         val caps = active?.let { cm.getNetworkCapabilities(it) }
 
         val link4 = lp?.linkAddresses?.firstOrNull { it.address is Inet4Address }
+        val ipv6Links = lp?.linkAddresses.orEmpty()
+            .mapNotNull { link ->
+                val address = link.address as? Inet6Address ?: return@mapNotNull null
+                Ipv6Link(address.hostAddress.orEmpty().substringBefore('%'), link.prefixLength, ipv6Scope(address))
+            }
+            .ifEmpty { fromNetworkInterfaceIpv6() }
         var ipv4 = (link4?.address as? Inet4Address)?.hostAddress
         var prefix = link4?.prefixLength ?: -1
         var gateway: String? = lp?.routes?.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress
@@ -167,8 +177,34 @@ object LocalNetInfo {
             gateway = gateway?.takeIf { it.isNotBlank() && it != MISSING } ?: MISSING,
             dns = dns,
             mtu = finalMtu,
-            wifi = readWifi(wm)
+            wifi = readWifi(wm),
+            ipv6 = ipv6Links
         )
+    }
+
+    private fun ipv6Scope(address: Inet6Address): String {
+        val bytes = address.address
+        return when {
+            address.isLoopbackAddress -> "回环"
+            address.isLinkLocalAddress -> "链路本地"
+            (bytes[0].toInt() and 0xfe) == 0xfc -> "唯一本地（ULA）"
+            address.isSiteLocalAddress -> "站点本地"
+            else -> "全局"
+        }
+    }
+
+    private fun fromNetworkInterfaceIpv6(): List<Ipv6Link> = try {
+        NetworkInterface.getNetworkInterfaces().asSequence()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { nif -> nif.interfaceAddresses.asSequence() }
+            .mapNotNull { ia ->
+                val address = ia.address as? Inet6Address ?: return@mapNotNull null
+                Ipv6Link(address.hostAddress.orEmpty().substringBefore('%'), ia.networkPrefixLength.toInt(), ipv6Scope(address))
+            }
+            .distinctBy { it.address }
+            .toList()
+    } catch (_: Exception) {
+        emptyList()
     }
 
     /** /sys/class/net/<网卡>/mtu；SELinux 挡住或网卡名未知时返回 0。 */

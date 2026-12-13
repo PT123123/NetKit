@@ -83,7 +83,7 @@ abstract class ConsoleFragment : Fragment(R.layout.fragment_console) {
 
     protected fun p2(): String = b.etP2.text?.toString()?.trim().orEmpty()
 
-    protected fun payload(): String = b.etPayload.text?.toString()?.trim().orEmpty()
+    protected fun payload(): String = b.etPayload.text?.toString().orEmpty()
 
     override fun onDestroyView() {
         job?.cancel()

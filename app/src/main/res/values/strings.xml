@@ -56,4 +56,7 @@
     <string name="perm_denied">未授权</string>
     <string name="perm_not_required">不需要</string>
     <string name="wifi_status">周边 %1$d 个 AP · 最近扫描 %2$s · 当前信号 %3$s</string>
+    <string name="wifi_scan_in_progress"> · 正在扫描</string>
+    <string name="wifi_scan_complete"> · 扫描完成</string>
+    <string name="wifi_scan_failed"> · 扫描未启动或失败</string>
 </resources>

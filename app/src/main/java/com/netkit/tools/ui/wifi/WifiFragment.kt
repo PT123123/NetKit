@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.netkit.tools.R
 import com.netkit.tools.databinding.FragmentWifiBinding
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -34,6 +35,8 @@ class WifiFragment : Fragment(R.layout.fragment_wifi) {
     private val adapter = WifiAdapter()
     private lateinit var wifiManager: WifiManager
     private var lastScanAt: Long = 0
+    private var scanState = ScanState.IDLE
+    private var scanTimeoutJob: Job? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -42,7 +45,14 @@ class WifiFragment : Fragment(R.layout.fragment_wifi) {
 
     private val scanReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, true)) refresh()
+            val updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
+            if (scanState == ScanState.SCANNING) {
+                scanTimeoutJob?.cancel()
+                scanTimeoutJob = null
+                scanState = if (updated) ScanState.COMPLETE else ScanState.FAILED
+                if (updated) lastScanAt = System.currentTimeMillis()
+            }
+            refresh()
         }
     }
 
@@ -176,19 +186,43 @@ class WifiFragment : Fragment(R.layout.fragment_wifi) {
         val count = adapter.itemCount
         val now = if (lastScanAt == 0L) "-" else TIME_FORMAT.format(Date(lastScanAt))
         val rssi = b.timeGraph.currentRssi?.let { "$it dBm" } ?: "-"
-        return getString(R.string.wifi_status, count, now, rssi)
+        val scanStatus = when (scanState) {
+            ScanState.IDLE -> ""
+            ScanState.SCANNING -> getString(R.string.wifi_scan_in_progress)
+            ScanState.COMPLETE -> getString(R.string.wifi_scan_complete)
+            ScanState.FAILED -> getString(R.string.wifi_scan_failed)
+        }
+        return getString(R.string.wifi_status, count, now, rssi) + scanStatus
     }
 
     // ---------- 扫描与展示 ----------
 
     private fun doScan() {
         refreshPermissionPanel()
-        if (canScan()) {
-            try {
-                wifiManager.startScan()
-            } catch (_: SecurityException) {
+        if (!canScan()) {
+            refresh()
+            return
+        }
+
+        val started = try {
+            wifiManager.startScan()
+        } catch (_: SecurityException) {
+            false
+        }
+        scanTimeoutJob?.cancel()
+        if (started) {
+            scanState = ScanState.SCANNING
+            scanTimeoutJob = viewLifecycleOwner.lifecycleScope.launch {
+                delay(SCAN_TIMEOUT_MS)
+                if (scanState == ScanState.SCANNING) {
+                    scanState = ScanState.FAILED
+                    scanTimeoutJob = null
+                    refresh()
+                }
             }
-            lastScanAt = System.currentTimeMillis()
+        } else {
+            scanState = ScanState.FAILED
+            scanTimeoutJob = null
         }
         refresh()
     }
@@ -267,6 +301,9 @@ class WifiFragment : Fragment(R.layout.fragment_wifi) {
     override fun onStop() {
         // 后台 startScan 被系统限流到 30 分钟几次，空转没有意义，回到前台再续
         stopLoops()
+        scanTimeoutJob?.cancel()
+        scanTimeoutJob = null
+        if (scanState == ScanState.SCANNING) scanState = ScanState.IDLE
         requireContext().unregisterReceiver(scanReceiver)
         super.onStop()
     }
@@ -279,6 +316,9 @@ class WifiFragment : Fragment(R.layout.fragment_wifi) {
 
     private companion object {
         const val MIN_RSSI = -120
+        const val SCAN_TIMEOUT_MS = 20_000L
         val TIME_FORMAT = SimpleDateFormat("HH:mm:ss", Locale.US)
     }
+
+    private enum class ScanState { IDLE, SCANNING, COMPLETE, FAILED }
 }
